@@ -32,7 +32,7 @@ jobs:
             echo "Testing $phase"
             if [ "$phase" = pr ]; then git restore -- "$file"; fi
             if [ "$phase" = corrected ]; then git restore -- "$poll"; fi
-            if ! sudo env CI="$CI" PATH="$PATH" CARGO_HOME="$HOME/.cargo" RUSTUP_HOME="$HOME/.rustup" bash -c 'ulimit -n 512; cargo test --locked --lib -- --test-threads=1'; then
+            if ! sudo env CI="$CI" PATH="$PATH" CARGO_HOME="$HOME/.cargo" RUSTUP_HOME="$HOME/.rustup" bash -c 'ulimit -Sl 512 && ulimit -Hl 512 && cargo test --locked --lib -- --test-threads="$(nproc)"'; then
               echo "$phase failed"
               if [ "$phase" = corrected ]; then exit 1; fi
             fi
