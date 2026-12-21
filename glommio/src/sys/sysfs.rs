@@ -139,7 +139,12 @@ impl BlockDevice {
             max_sectors_size: max_sectors_kb << 10,
             max_segment_size,
             cache,
-            iopoll: None,
+            // A read from an empty file can succeed without reaching the
+            // device. Respect an explicit opt-out before probing with I/O.
+            iopoll: match read_to_string(queue.join("io_poll")) {
+                Ok(value) if value.trim() == "0" => Some(false),
+                _ => None,
+            },
             subcomponents,
         }
     }
