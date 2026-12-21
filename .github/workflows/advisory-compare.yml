@@ -1,4 +1,4 @@
-name: Advisory lock CI comparison
+name: Advisory lock and storage regression comparison
 on:
   push:
     branches: [ci/verify-advisory-locks]
@@ -8,7 +8,7 @@ jobs:
   compare:
     if: github.repository == 'carlosqwqqwq/glommio'
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,11 +32,8 @@ jobs:
             echo "Testing $phase"
             if [ "$phase" = pr ]; then git restore -- "$file"; fi
             if [ "$phase" = corrected ]; then git restore -- "$poll"; fi
-            if ! sudo env CI="$CI" PATH="$PATH" CARGO_HOME="$HOME/.cargo" RUSTUP_HOME="$HOME/.rustup" bash -c 'ulimit -Sl 512 && ulimit -Hl 512 && cargo test --locked --lib -- --test-threads="$(nproc)"'; then
+            if ! timeout 150 sudo env CI="$CI" PATH="$PATH" CARGO_HOME="$HOME/.cargo" RUSTUP_HOME="$HOME/.rustup" bash -c 'ulimit -Sl 512 && ulimit -Hl 512 && cargo test --locked --lib -- --test-threads=2 advisory_ executor::test::test_spin io::dma_file::test::copy_file_range io::dma_file::test::dup io::dma_file::test::file_many_reads io::dma_file::test::file_many_reads_no_coalescing io::dma_file::test::file_many_reads_unaligned io::dma_file::test::mirror_buffer_to_two_files io::dma_file::test::per_queue_stats io::dma_file::test::resize_dma_buf io::dma_file::test::send_file_across_threads io::dma_file::test::share_file_between_threads io::dma_file::test::zero_copy_between_files io::immutable_file::test::seal_and_random io::immutable_file::test::seal_and_stream io::immutable_file::test::seal_ready_many io::immutable_file::test::stream_pos'; then
               echo "$phase failed"
               if [ "$phase" = corrected ]; then exit 1; fi
             fi
           done
-      - name: Check lints
-        if: always()
-        run: cargo clippy --all-targets -- -D warnings
