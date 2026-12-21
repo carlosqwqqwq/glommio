@@ -756,4 +756,20 @@ pub(crate) mod test {
             assert!(!file_list().iter().any(|x| *x == gf_fd)); // file is gone
         });
     }
+
+    #[test]
+    fn advisory_lock_state_transitions() {
+        let state = AdvisoryLockStateHolder::default();
+        let path = Path::new("lock");
+        let pending = state.mark_locking(path).unwrap();
+        assert!(state.mark_locking(path).is_err());
+        drop(pending);
+        assert_eq!(state.state(), AdvisoryLockState::Unlocked);
+
+        state.mark_locking(path).unwrap().commit();
+        assert_eq!(state.state(), AdvisoryLockState::Locked);
+        assert!(state.mark_locking(path).is_err());
+        state.unlock();
+        assert_eq!(state.state(), AdvisoryLockState::Unlocked);
+    }
 }
