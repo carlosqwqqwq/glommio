@@ -57,5 +57,12 @@ fn configure(liburing: &Path) -> PathBuf {
         .current_dir(&out_dir)
         .output()
         .expect("configure script failed");
-    out_dir.join("src/include")
+
+    // The open_how probe includes fcntl.h. When libc provides the type,
+    // configure omits the fallback definition from compat.h.
+    let include = out_dir.join("src/include");
+    let compat = include.join("liburing/compat.h");
+    let header = fs::read_to_string(&compat).unwrap();
+    fs::write(compat, format!("#include <fcntl.h>\n{header}")).unwrap();
+    include
 }
