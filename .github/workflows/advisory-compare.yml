@@ -1,0 +1,35 @@
+name: Advisory lock CI comparison
+on:
+  push:
+    branches: [ci/verify-advisory-locks]
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.repository == 'carlosqwqqwq/glommio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 8
+          persist-credentials: false
+      - name: Check the filesystem used by the test suite
+        run: |
+          findmnt -T /tmp -o FSTYPE,MAJ:MIN
+          lsblk -o NAME,TYPE,MAJ:MIN,FSTYPE
+          for f in /sys/block/*/queue/io_poll; do echo "$f"; cat "$f"; done
+          rustc --version
+      - name: Compare the original lock implementation with the PR
+        run: |
+          set -eu
+          file=glommio/src/io/glommio_file.rs
+          git show 8434815962ce0bc161ace1967137213dc2334e4b:"$file" >"$file"
+          cargo test --lib --no-run
+          status=0
+          for phase in original pr; do
+            echo "Testing $phase"
+            if [ "$phase" = pr ]; then git restore -- "$file"; fi
+            sudo env CI="$CI" PATH="$PATH" CARGO_HOME="$HOME/.cargo" RUSTUP_HOME="$HOME/.rustup" bash -c 'ulimit -n 512; cargo test --locked --lib -- --test-threads="$(nproc)"' || status=1
+          done
+          exit "$status"
