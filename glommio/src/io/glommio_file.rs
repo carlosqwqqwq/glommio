@@ -80,7 +80,7 @@ impl AdvisoryLockStateHolder {
 
     fn mark_locking<'a>(&'a self, file: &Path) -> Result<AdvisoryLockStateGuard<'a>> {
         self.state
-            .compare_exchange_weak(
+            .compare_exchange(
                 AdvisoryLockState::Unlocked as u8,
                 AdvisoryLockState::Locking as u8,
                 std::sync::atomic::Ordering::Relaxed,
@@ -102,7 +102,7 @@ impl AdvisoryLockStateHolder {
 
     fn abort_locking(&self) {
         self.state
-            .compare_exchange_weak(
+            .compare_exchange(
                 AdvisoryLockState::Locking as u8,
                 AdvisoryLockState::Unlocked as u8,
                 std::sync::atomic::Ordering::Relaxed,
@@ -113,7 +113,7 @@ impl AdvisoryLockStateHolder {
 
     fn mark_locked(&self) {
         self.state
-            .compare_exchange_weak(
+            .compare_exchange(
                 AdvisoryLockState::Locking as u8,
                 AdvisoryLockState::Locked as u8,
                 std::sync::atomic::Ordering::Relaxed,
@@ -124,7 +124,7 @@ impl AdvisoryLockStateHolder {
 
     fn unlock(&self) {
         self.state
-            .compare_exchange_weak(
+            .compare_exchange(
                 AdvisoryLockState::Locked as u8,
                 AdvisoryLockState::Unlocked as u8,
                 std::sync::atomic::Ordering::Relaxed,
